@@ -97,33 +97,63 @@ class MesosAppExporter:
 
 
 def MetricsServer(mesos_slave_address, mesos_slave_port):
-    # type: (str, int) -> BaseHTTPRequestHandler
     """
     Metrics HTTP server that servers app metrics for Prometheus to scrape.
 
     :param mesos_slave_address: Mesos slave process address.
     :param mesos_slave_port: Mesos slave process port.
     """
-    class MetricsHTTPHandler(BaseHTTPRequestHandler, object):
-        """
-        Metrics HTTP handler factory.
-        """
-        def __init__(self, *args, **kwargs):
-            self.server_version = __name__
-            self.sys_version = __version__
-            self.__mesos_app_exporter = MesosAppExporter(mesos_slave_address, mesos_slave_port)
-            super(MetricsHTTPHandler, self).__init__(*args, **kwargs)
-
-        def log_message(self, format, *args):
-            return
-
+    import http.server
+    import socketserver
+    import urllib.request
+    import json
+    from urllib.parse import urlparse
+    
+    class MetricsHandler(http.server.BaseHTTPRequestHandler):
         def do_GET(self):
-            app_metrics = self.__mesos_app_exporter.collect()
-            response_body = app_metrics or 'No targets available to scrape!'
-            response_code = 200 if app_metrics else 404
-            self.send_response(response_code)
-            self.send_header('Content-Type', 'text/plain; charset=utf-8')
-            self.end_headers()
-            self.wfile.write(response_body.encode())
-            return
-    return MetricsHTTPHandler
+            if self.path == '/metrics':
+                try:
+                    # Fetch metrics from Mesos slave
+                    mesos_url = f"http://{mesos_slave_address}:{mesos_slave_port}/metrics/snapshot"
+                    
+                    with urllib.request.urlopen(mesos_url) as response:
+                        metrics_data = json.loads(response.read().decode())
+                    
+                    # Convert to Prometheus format
+                    prometheus_metrics = self._convert_to_prometheus_format(metrics_data)
+                    
+                    self.send_response(200)
+                    self.send_header('Content-type', 'text/plain')
+                    self.end_headers()
+                    self.wfile.write(prometheus_metrics.encode())
+                    
+                except Exception as e:
+                    self.send_response(500)
+                    self.send_header('Content-type', 'text/plain')
+                    self.end_headers()
+                    self.wfile.write(f"Error fetching metrics: {str(e)}".encode())
+            else:
+                self.send_response(404)
+                self.end_headers()
+        
+        def _convert_to_prometheus_format(self, metrics_data):
+            """Convert Mesos metrics to Prometheus format"""
+            prometheus_output = []
+            
+            for metric_name, metric_value in metrics_data.items():
+                # Clean metric name for Prometheus (replace dots and slashes with underscores)
+                clean_name = metric_name.replace('.', '_').replace('/', '_')
+                prometheus_output.append(f"mesos_{clean_name} {metric_value}")
+            
+            return '\n'.join(prometheus_output) + '\n'
+        
+        def log_message(self, format, *args):
+            # Suppress default HTTP server logging
+            pass
+    
+    # Start HTTP server on port 8080
+    PORT = 8080
+    with socketserver.TCPServer(("", PORT), MetricsHandler) as httpd:
+        print(f"Metrics server started on port {PORT}")
+        print(f"Scraping metrics from Mesos slave at {mesos_slave_address}:{mesos_slave_port}")
+        httpd.serve_forever()
