@@ -108,11 +108,9 @@ def MetricsServer(mesos_slave_address, mesos_slave_port):
         """
         Metrics HTTP handler factory.
         """
-        def __init__(self, *args, **kwargs):
-            self.server_version = __name__
-            self.sys_version = __version__
-            self.__mesos_app_exporter = MesosAppExporter(mesos_slave_address, mesos_slave_port)
-            super(MetricsHTTPHandler, self).__init__(*args, **kwargs)
+        def __init__(self):
+            """TODO: Implement this function"""
+            pass
 
         def log_message(self, format, *args):
             return
