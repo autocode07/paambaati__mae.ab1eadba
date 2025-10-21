@@ -35,15 +35,6 @@ class MesosAppExporter:
         logging.info('Initialized Mesos App Metrics collector at {}'.format(self.__mesos_slave_state))
 
     def get_app_metrics_endpoints(self, slave_state=dict()):
-        # type: (Dict) -> List
-        """
-        Derives every Mesos app's metrics endpoints from slave state data.
-
-        :param slave_state: Mesos slave state data.
-        """
-        tasks = slave_state.get('get_tasks').get('launched_tasks')
-
-        app_metrics_endpoints = list()
         for index, task in enumerate(tasks):
             labels = task.get('labels', {}).get('labels', {})
             label_dict = dict()
@@ -56,9 +47,18 @@ class MesosAppExporter:
                 framework_port = tasks[index].get('discovery').get('ports').get('ports')[prom_metrics_port_index].get('number')
                 app_metrics_endpoint = 'http://{0}:{1}{2}'.format(self.__slave_address, framework_port, prom_metrics_endpoint)
                 app_metrics_endpoints.append(app_metrics_endpoint)
+        # type: (Dict) -> List
+        """
+        Derives every Mesos app's metrics endpoints from slave state data.
+
+        :param slave_state: Mesos slave state data.
+        """
+
+        app_metrics_endpoints = list()
 
         logging.debug('Got app metrics endpoints from {} apps!'.format(len(app_metrics_endpoints)))
         return app_metrics_endpoints
+        tasks = slave_state.get('get_tasks').get('launched_tasks')
 
     def get_metrics(self, endpoints=list()):
         # type: (List) -> str
