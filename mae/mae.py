@@ -115,7 +115,8 @@ def MetricsServer(mesos_slave_address, mesos_slave_port):
             super(MetricsHTTPHandler, self).__init__(*args, **kwargs)
 
         def log_message(self, format, *args):
-            return
+            """TODO: Implement this function"""
+            pass
 
         def do_GET(self):
             app_metrics = self.__mesos_app_exporter.collect()
