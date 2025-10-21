@@ -50,13 +50,6 @@ class MesosAppExporter:
             for label in labels:
                 label_dict.update({label.get('key'): label.get('value')})
 
-            if MESOS_LABEL_ENABLED in label_dict:
-                prom_metrics_port_index = int(label_dict.get(MESOS_LABEL_PORT_INDEX, 0))
-                prom_metrics_endpoint = label_dict.get(MESOS_LABEL_ENDPOINT, '/metrics')
-                framework_port = tasks[index].get('discovery').get('ports').get('ports')[prom_metrics_port_index].get('number')
-                app_metrics_endpoint = 'http://{0}:{1}{2}'.format(self.__slave_address, framework_port, prom_metrics_endpoint)
-                app_metrics_endpoints.append(app_metrics_endpoint)
-
         logging.debug('Got app metrics endpoints from {} apps!'.format(len(app_metrics_endpoints)))
         return app_metrics_endpoints
 
