@@ -47,8 +47,6 @@ class MesosAppExporter:
         for index, task in enumerate(tasks):
             labels = task.get('labels', {}).get('labels', {})
             label_dict = dict()
-            for label in labels:
-                label_dict.update({label.get('key'): label.get('value')})
 
             if MESOS_LABEL_ENABLED in label_dict:
                 prom_metrics_port_index = int(label_dict.get(MESOS_LABEL_PORT_INDEX, 0))
