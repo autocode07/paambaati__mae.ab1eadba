@@ -22,17 +22,14 @@ class MesosAppExporter:
     MesosAppExporter collects metrics from all running Mesos executors.
     """
     def __init__(self, slave_address='localhost', slave_port=5051):
-        # type: (str, int) -> None
         """
         Construct a new 'MesosAppExporter' object.
 
         :param slave_address: Mesos slave process address.
         :param slave_port: Mesos slave process port.
         """
-        self.__slave_address = slave_address
-        self.__GET_TASKS_PAYLOAD = {'type': 'GET_TASKS'}
-        self.__mesos_slave_state = 'http://{0}:{1}/api/v1/state'.format(slave_address, slave_port)
-        logging.info('Initialized Mesos App Metrics collector at {}'.format(self.__mesos_slave_state))
+        self.slave_address = slave_address
+        self.slave_port = slave_port
 
     def get_app_metrics_endpoints(self, slave_state=dict()):
         # type: (Dict) -> List
